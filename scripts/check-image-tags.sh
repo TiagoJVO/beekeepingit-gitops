@@ -4,8 +4,9 @@
 #
 # It renders the chart at the cluster's pinned tag with the environment's values, so a
 # component with no tag here shows up as the chart default, `latest`. All images must
-# carry one tag: the chart pin, or `v0.0.0` while the environment has no release yet.
-# prod takes no `-rc`. A cluster that tracks main (dev) is skipped.
+# carry one tag: the chart pin. Only prod may use `v0.0.0`, while it has no release yet
+# and its chart pin is still an `-rc`. prod takes no `-rc` image. A cluster that tracks
+# main (dev) is skipped.
 #
 # Needs yq v4, helm and git. `--root <dir>` checks another copy of this repo.
 # CHART_CACHE_DIR keeps the cloned charts between runs.
@@ -60,8 +61,10 @@ for cluster in "$root"/clusters/*/flux-system.yaml; do
     fail "$env" "an image has no release tag"
   elif [ "$(wc -l <<<"$tags")" -ne 1 ]; then
     fail "$env" "the images carry more than one tag"
-  elif [ "$tags" = v0.0.0 ]; then
+  elif [ "$tags" = v0.0.0 ] && [ "$env" = prod ] && [[ "$pin" == *-rc* ]]; then
     echo "$env: no release yet, every image is v0.0.0"
+  elif [ "$tags" = v0.0.0 ]; then
+    fail "$env" "v0.0.0 is only for prod before its first release"
   elif [ "$env" = prod ] && [[ "$tags" == *-rc* ]]; then
     fail "$env" "prod takes no -rc release, got $tags"
   elif [ "$tags" != "$pin" ]; then

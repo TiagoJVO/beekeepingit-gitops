@@ -44,6 +44,8 @@ run_case "mixed tags" 1 "more than one tag" staging \
   yq -i '.spec.values.services.services.sync.tag = "v9.9.9"'
 run_case "tags that differ from the chart pin" 1 "but the chart pin is" staging \
   all_tags v9.9.9
+run_case "v0.0.0 on staging" 1 "v0.0.0 is only for prod" staging \
+  all_tags v0.0.0
 run_case "an -rc release on prod" 1 "prod takes no -rc" prod all_tags v9.9.9-rc1
 
 [ "$failures" -eq 0 ] || exit 1
