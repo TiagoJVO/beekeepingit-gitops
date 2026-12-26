@@ -49,7 +49,7 @@ spec:
       chart: authentik
       # Pinned (oidc-integration.md §8): the version validated end-to-end with the
       # blueprint. Bump deliberately + re-run the OIDC validation, never float.
-      version: "2026.5.4"
+      version: "2026.5.6"
       sourceRef:
         kind: HelmRepository
         name: authentik
@@ -61,6 +61,8 @@ spec:
     # see ADR-0016). Bundled Postgres, no Redis (dropped in the current chart).
     global:
       security: { allowInsecureImages: true }
+      # The 2026.5 chart stops at 2026.5.6; this is the last patch of the line (beekeepingit#1003).
+      image: { tag: "2026.5.10" }
       # --- BeekeepingIT-branded flow email (beekeepingit#858, follows beekeepingit#648) ---
       #
       # The umbrella chart renders ConfigMap `beekeepingit-authentik-email-templates`
