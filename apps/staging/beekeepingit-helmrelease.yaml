@@ -94,6 +94,16 @@ spec:
       certManager:
         enabled: true
         clusterIssuer: letsencrypt-prod
+    # Real email (beekeepingit#417, D-26). Mirrors environments/staging.yaml in the code repo. The
+    # login is the Secret beekeepingit-authentik-email-credentials, written by cluster-ops `up`.
+    authentik:
+      email:
+        host: smtp.tem.scaleway.com
+        port: 2587
+        useTls: true
+        useSsl: false
+        fromAddress: no-reply@mail.beekeepingit-rc.melargil.pt
+        dailyCeiling: 100
     # Image tags are set by the release-triggered tag-bump PR (D-27, ADR-0018):
     # cutting a `-rc` release publishes that version's images and opens a PR
     # bumping the tags below; merging it makes Flux reconcile. No image-automation
@@ -109,6 +119,13 @@ spec:
         issuerUrl: https://auth.beekeepingit-rc.melargil.pt/application/o/beekeepingit/
         discoveryUrl: http://authentik-server/application/o/beekeepingit/
         audience: beekeepingit-pwa
+      smtp:
+        host: smtp.tem.scaleway.com
+        port: 2587
+        from: no-reply@mail.beekeepingit-rc.melargil.pt
+        tls: starttls
+        existingSecret: beekeepingit-authentik-email-credentials
+        dailyCeiling: 100
       # All 7 services the `services` subchart actually renders (per
       # charts/services/values.yaml) — correcting an earlier wrong claim here
       # that only identity/organizations/apiaries/sync were real (verified
