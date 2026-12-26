@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
 # minio-upgrade-test.sh — proves on a throwaway k3d cluster that the MinIO releases in
-# apps/*/ start, and that they can read data written by the release they replace
-# (TiagoJVO/beekeepingit#900).
+# apps/*/ start, that they can read data written by the release they replace
+# (TiagoJVO/beekeepingit#900), and that they leave no default `console` user
+# (TiagoJVO/beekeepingit#920).
 #
 # For each environment, with that environment's real chart version and values:
-#   1. install with the previous images and write data. Those images can no longer be
-#      pulled, so they are rebuilt from MinIO's own release binaries on GitHub, checked
-#      against pinned checksums;
+#   1. install with the previous images, which creates `console`, and write data. Those
+#      images can no longer be pulled, so they are rebuilt from MinIO's own release
+#      binaries on GitHub, checked against pinned checksums;
 #   2. staging/prod only: drop the cached image, so the pod is stuck in ImagePullBackOff
 #      with its volume, as it was on staging. dev upgrades from a running pod;
 #   3. `helm upgrade` to the committed values, bucket/user job included;
-#   4. check the volume is the same one and everything written in step 1 is intact;
+#   4. check the volume is the same one, everything written in step 1 is intact and
+#      `console` is gone;
 #   5. write, restart the pod, and check everything again;
-#   6. install the committed values from scratch in another namespace.
+#   6. install the committed values from scratch in another namespace, with no `console`.
 #
 # The upgrade is one-way: MinIO releases from January 2025 on write object metadata
 # version 3, which this previous release cannot read ("Unknown xl meta version 3").
@@ -136,10 +138,14 @@ check_data() {
   mc anonymous get m/data | grep download >/dev/null || fail "$ns: bucket policy was lost"
 }
 
-# What the chart's post-install job creates: its default user, and the release's buckets.
+has_console_user() { mc admin user info m console >/dev/null 2>&1; }
+
+# What the chart's job leaves behind: no default user, and the release's buckets.
 check_job() { # <env>
   login
-  mc admin user info m console | grep consoleAdmin >/dev/null || fail "$ns: user job did not create its user"
+  local users
+  users="$(mc admin user ls m)"
+  ! grep -w console <<<"$users" || fail "$ns: the chart's default user exists"
   local buckets
   buckets="$(release "$1" '.spec.values.buckets[].name')"
   for bucket in $buckets; do
@@ -190,7 +196,8 @@ k3d kubeconfig get "$cluster" >"$KUBECONFIG"
 for file in apps/*/minio-helmrelease.yaml; do
   env="$(basename "$(dirname "$file")")"
   release "$env" .spec.values >"$work/$env-new.yaml"
-  yq 'del(.image, .mcImage)' "$work/$env-new.yaml" >"$work/$env-old.yaml"
+  # Without `users` the chart creates its default user, as the previous releases did.
+  yq 'del(.image, .mcImage, .users, .customCommands)' "$work/$env-new.yaml" >"$work/$env-old.yaml"
 
   echo "--- $env: previous release"
   create_namespace "upgrade-$env"
@@ -199,6 +206,7 @@ for file in apps/*/minio-helmrelease.yaml; do
   [ "$(running_image)" = "${OLD_IMAGES[0]}" ] || fail "$ns: not running the previous image"
   write_data
   check_data
+  has_console_user || fail "$ns: the previous release did not create the default user"
   volume="$(pvc_uid)"
   [ "$env" = dev ] || lose_cached_image
 
