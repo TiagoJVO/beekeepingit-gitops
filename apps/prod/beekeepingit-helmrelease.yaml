@@ -42,6 +42,7 @@ spec:
       environment: prod
       namespace: beekeepingit-prod
       appOrigin: https://app.beekeepingit.example # TODO: real domain
+      adminOrigin: https://admin.beekeepingit.example # TODO: real domain
     gateway:
       # Per-IP limits on the login and registration API (beekeepingit#416, #882). Mirrors
       # environments/prod.yaml in the code repo. Not tested live: there is no prod cluster.
@@ -49,8 +50,11 @@ spec:
         enabled: true
       appHost: app.beekeepingit.example # TODO: real domain
       authHost: auth.beekeepingit.example # TODO: real domain
+      adminHost: admin.beekeepingit.example # TODO: real domain
       certManager:
-        enabled: true
+        # Off while the hosts are placeholders: no CA issues for `.example`, so an order
+        # would only fail (beekeepingit#615). Turn it on together with the real domain.
+        enabled: false
         clusterIssuer: letsencrypt-prod
     services:
       oidc:
