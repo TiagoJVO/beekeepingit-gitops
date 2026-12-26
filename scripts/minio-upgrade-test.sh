@@ -136,10 +136,14 @@ check_data() {
   mc anonymous get m/data | grep download >/dev/null || fail "$ns: bucket policy was lost"
 }
 
-# What the chart's post-install job creates: its default user, and the release's buckets.
+has_console_user() { mc admin user info m console >/dev/null 2>&1; }
+
+# What the chart's job leaves behind: no default user, and the release's buckets.
 check_job() { # <env>
   login
-  mc admin user info m console | grep consoleAdmin >/dev/null || fail "$ns: user job did not create its user"
+  local users
+  users="$(mc admin user ls m)"
+  ! grep -w console <<<"$users" || fail "$ns: the chart's default user exists"
   local buckets
   buckets="$(release "$1" '.spec.values.buckets[].name')"
   for bucket in $buckets; do
@@ -190,7 +194,8 @@ k3d kubeconfig get "$cluster" >"$KUBECONFIG"
 for file in apps/*/minio-helmrelease.yaml; do
   env="$(basename "$(dirname "$file")")"
   release "$env" .spec.values >"$work/$env-new.yaml"
-  yq 'del(.image, .mcImage)' "$work/$env-new.yaml" >"$work/$env-old.yaml"
+  # Without `users` the chart creates its default user, as the previous releases did.
+  yq 'del(.image, .mcImage, .users, .customCommands)' "$work/$env-new.yaml" >"$work/$env-old.yaml"
 
   echo "--- $env: previous release"
   create_namespace "upgrade-$env"
@@ -199,6 +204,7 @@ for file in apps/*/minio-helmrelease.yaml; do
   [ "$(running_image)" = "${OLD_IMAGES[0]}" ] || fail "$ns: not running the previous image"
   write_data
   check_data
+  has_console_user || fail "$ns: the previous release did not create the default user"
   volume="$(pvc_uid)"
   [ "$env" = dev ] || lose_cached_image
 

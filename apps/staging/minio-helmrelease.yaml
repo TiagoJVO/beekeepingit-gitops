@@ -48,6 +48,13 @@ spec:
     mode: standalone
     replicas: 1
     existingSecret: root-credentials
+    # No default user: the chart would create `console`, an admin with a password published
+    # in the chart (beekeepingit#920). The command removes it from existing volumes and
+    # also passes when it is already gone. Keep it the LAST custom command: only the last
+    # one's failure fails the job.
+    users: []
+    customCommands:
+      - command: "admin user rm myminio console || ! ${MC} admin user info myminio console"
     persistence:
       enabled: true
       size: 2Gi
