@@ -55,6 +55,7 @@ spec:
     global:
       environment: dev
       namespace: beekeepingit-dev
+      seedDevData: true
     gateway:
       # Per-IP limits on the login and registration API (beekeepingit#416, #882). Mirrors
       # environments/dev.yaml in the code repo. k3d hides client addresses, so all local
