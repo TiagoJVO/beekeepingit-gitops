@@ -56,6 +56,9 @@ spec:
         # would only fail (beekeepingit#615). Turn it on together with the real domain.
         enabled: false
         clusterIssuer: letsencrypt-prod
+    # No mail sink in prod: mirrors environments/prod.yaml in the code repo (beekeepingit#417).
+    mailpit:
+      enabled: false
     services:
       oidc:
         issuerUrl: https://auth.beekeepingit.example/application/o/beekeepingit/ # TODO: real domain
