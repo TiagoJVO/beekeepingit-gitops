@@ -104,6 +104,9 @@ spec:
         useSsl: false
         fromAddress: no-reply@mail.beekeepingit-rc.melargil.pt
         dailyCeiling: 100
+    # No mail sink: staging sends real email (beekeepingit#417).
+    mailpit:
+      enabled: false
     # Image tags are set by the release-triggered tag-bump PR (D-27, ADR-0018):
     # cutting a `-rc` release publishes that version's images and opens a PR
     # bumping the tags below; merging it makes Flux reconcile. No image-automation
