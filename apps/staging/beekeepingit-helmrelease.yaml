@@ -137,19 +137,19 @@ spec:
       # service yet, hence its absence here.
       services:
         identity:
-          tag: v0.0.1-rc24
+          tag: v0.0.1-rc25
         organizations:
-          tag: v0.0.1-rc24
+          tag: v0.0.1-rc25
         apiaries:
-          tag: v0.0.1-rc24
+          tag: v0.0.1-rc25
         activities:
-          tag: v0.0.1-rc24
+          tag: v0.0.1-rc25
         journeys:
-          tag: v0.0.1-rc24
+          tag: v0.0.1-rc25
         todos:
-          tag: v0.0.1-rc24
+          tag: v0.0.1-rc25
         sync:
-          tag: v0.0.1-rc24
+          tag: v0.0.1-rc25
     pwa:
       image:
         # One-off manual build (not CI yet), compiled with staging's real
@@ -158,13 +158,13 @@ spec:
         # (ADR-0018) the deployable PWA build moves into release-deploy.yml,
         # tagged by release version; the release tag-bump PR replaces this
         # manual tag once that lands (see FOLLOWUPS.md).
-        tag: v0.0.1-rc24
+        tag: v0.0.1-rc25
     admin:
       image:
         # Like the PWA above, built per environment: its URLs are compiled in. Without a tag here
         # the chart falls back to `latest`, which carries the local dev URLs and never changes with
         # a release. The release tag-bump PR moves this line with the others.
-        tag: v0.0.1-rc24
+        tag: v0.0.1-rc25
     networkpolicy:
       # scaleway-up.sh installs Traefik into its own `traefik` namespace, not
       # `kube-system` (charts/networkpolicy/values.yaml's default, correct
