@@ -41,6 +41,18 @@ spec:
         name: minio
         namespace: flux-system
   values:
+    # The chart's default images (quay.io/minio/*) can no longer be pulled without an
+    # account, so both point at Chainguard's maintained build, pinned by digest
+    # (beekeepingit#900, ADR-0012). `mcImage` uses the server image on purpose: it
+    # contains `mc`, while Chainguard's own client image has no /bin/sh, which the chart's
+    # jobs need. Keep both, and all environments, on the same digest;
+    # .github/workflows/minio-image.yml checks that and tests the upgrade.
+    image:
+      repository: cgr.dev/chainguard/minio
+      tag: latest@sha256:c993248207127cc1e7d551822093bfc1c23b11b23fa27dea9b97544de95571b7
+    mcImage:
+      repository: cgr.dev/chainguard/minio
+      tag: latest@sha256:c993248207127cc1e7d551822093bfc1c23b11b23fa27dea9b97544de95571b7
     mode: standalone
     replicas: 1
     existingSecret: root-credentials

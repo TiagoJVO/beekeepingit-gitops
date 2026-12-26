@@ -1,0 +1,54 @@
+name: MinIO image
+
+# Guards the image the MinIO releases run (beekeepingit#900). MinIO's own images stopped
+# being pullable without an account, and it only showed when a new staging node had no
+# cached copy.
+#   - pullable: one image, pinned by digest, in every environment, and an anonymous pull
+#     still works. Also weekly, because a registry can change without a commit here.
+#   - upgrade: on a throwaway k3d cluster, the real chart and values start and read data
+#     written by the release they replace. Only when a file it depends on changes.
+
+on:
+  pull_request:
+    paths: &paths
+      - "apps/*/minio-helmrelease.yaml"
+      - "scripts/check-minio-image.sh"
+      - "scripts/minio-upgrade-test.sh"
+      - ".github/workflows/minio-image.yml"
+  push:
+    branches: [main]
+    paths: *paths
+  schedule:
+    - cron: "41 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  pullable:
+    name: MinIO image is pinned and pullable
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - run: scripts/check-minio-image.sh
+
+  upgrade:
+    name: MinIO upgrade keeps existing data
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@2d8d4cafcbd33be2ea37d2b6f5ad595363d1f1ca # v5.1.1
+        with:
+          mise_toml: |
+            [tools]
+            helm = "4.2.4"
+            k3d = "5.9.0"
+            kubectl = "1.36.2"
+      - run: scripts/minio-upgrade-test.sh

@@ -20,14 +20,15 @@ Each `clusters/<env>/flux-system.yaml` declares **two** `GitRepository` objects:
 
 ## Layout
 
-| Path                                                          | What it is                                                                                            |
-| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `clusters/<env>/flux-system.yaml`                             | the two `GitRepository` sources + the self-referential `Kustomization` (reconciles `clusters/<env>/`) |
-| `clusters/<env>/apps.yaml`                                    | `Kustomization` pointing Flux at `apps/<env>/`                                                        |
-| `clusters/{staging,prod}/cert-manager-issuer.yaml`            | the Let's Encrypt `ClusterIssuer` for that cluster                                                    |
-| `apps/<env>/beekeepingit-helmrelease.yaml`                    | the umbrella-chart `HelmRelease` (values mirror the code repo's `environments/<env>.yaml`)            |
-| `apps/<env>/{authentik,minio,observability}-helmrelease.yaml` | standalone upstream-chart `HelmRelease`s (ADR-0012/0013/0016)                                         |
-| `scripts/`                                                    | `check-chart-pin.sh` + fixtures: CI guard that the chart source is pinned (beekeepingit#611)          |
+| Path                                                            | What it is                                                                                            |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `clusters/<env>/flux-system.yaml`                               | the two `GitRepository` sources + the self-referential `Kustomization` (reconciles `clusters/<env>/`) |
+| `clusters/<env>/apps.yaml`                                      | `Kustomization` pointing Flux at `apps/<env>/`                                                        |
+| `clusters/{staging,prod}/cert-manager-issuer.yaml`              | the Let's Encrypt `ClusterIssuer` for that cluster                                                    |
+| `apps/<env>/beekeepingit-helmrelease.yaml`                      | the umbrella-chart `HelmRelease` (values mirror the code repo's `environments/<env>.yaml`)            |
+| `apps/<env>/{authentik,minio,observability}-helmrelease.yaml`   | standalone upstream-chart `HelmRelease`s (ADR-0012/0013/0016)                                         |
+| `scripts/`                                                      | `check-chart-pin.sh` + fixtures: CI guard that the chart source is pinned (beekeepingit#611)          |
+| `scripts/check-minio-image.sh`, `scripts/minio-upgrade-test.sh` | CI checks that the MinIO image can be pulled and keeps existing data (beekeepingit#900)               |
 
 `dev` runs on the local k3d cluster; `staging` on Scaleway Kapsule (D-26/ADR-0017); `prod` is inert
 scaffolding (deferred per D-26).
