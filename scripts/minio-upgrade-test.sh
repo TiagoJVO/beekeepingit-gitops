@@ -31,6 +31,7 @@ OLD_MC_SHA256=0312010a9d0aa7a52b4dfb14330f289ee4e295def80b3a3f530d4f38c1b71da0
 OLD_IMAGES=("quay.io/minio/minio:$OLD_MINIO" "quay.io/minio/mc:$OLD_MC")
 
 cluster=minio-upgrade-test
+LAST_STATE='{range .items[*].status.containerStatuses[*]}restartCount={.restartCount} lastState.terminated: reason={.lastState.terminated.reason} exitCode={.lastState.terminated.exitCode}{"\n"}{end}'
 work="$(mktemp -d)"
 export KUBECONFIG="$work/kubeconfig"
 ns=""
@@ -43,6 +44,9 @@ finish() {
     kubectl -n "$ns" get events --sort-by=.lastTimestamp | tail -40 || true
     kubectl -n "$ns" logs -l app=minio --tail=50 || true
     kubectl -n "$ns" logs -l app=minio-job --all-containers --tail=50 || true
+    # A killed container can still look Running with 0 restarts for a few seconds (#965).
+    sleep 20
+    kubectl -n "$ns" get pod -l app=minio -o jsonpath="$LAST_STATE" || true
     echo "::endgroup::"
   fi
   k3d cluster delete "$cluster" >/dev/null 2>&1 || true
@@ -96,6 +100,12 @@ mc() {
   in_pod "mc --config-dir /tmp/mc $*"
 }
 
+# Uploads stdin from a file, not with `mc pipe`: the test once died in an `mc pipe`
+# upload. The cause is not proven (#965).
+put() { # <target>
+  in_pod "cat > /tmp/upload && mc --config-dir /tmp/mc cp /tmp/upload $1"
+}
+
 sum() { sha256sum | cut -d' ' -f1; }
 
 pvc_uid() { kubectl -n "$ns" get pvc minio -o jsonpath='{.metadata.uid}/{.spec.volumeName}'; }
@@ -110,8 +120,8 @@ write_data() {
   mc version enable m/data
   in_pod 'cat > /tmp/upload' <"$work/small" && mc cp --tags env=old /tmp/upload m/data/small
   in_pod 'cat > /tmp/upload' <"$work/large" && mc cp /tmp/upload m/data/dir/large
-  echo first | mc pipe m/data/versioned
-  echo second | mc pipe m/data/versioned
+  echo first | put m/data/versioned
+  echo second | put m/data/versioned
   mc anonymous set download m/data
   in_pod 'rm /tmp/upload'
 }
@@ -199,7 +209,7 @@ for file in apps/*/minio-helmrelease.yaml; do
   [ "$(pvc_uid)" = "$volume" ] || fail "$ns: the volume was replaced"
   check_data
   check_job "$env"
-  echo written-after-upgrade | mc pipe m/data/after
+  echo written-after-upgrade | put m/data/after
   [ "$(in_pod 'id -u')" = 1000 ] || fail "$ns: not running as the volume's owner"
 
   echo "--- $env: everything is still there after a restart"
