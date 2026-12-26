@@ -17,6 +17,8 @@
 # The upgrade is one-way: MinIO releases from January 2025 on write object metadata
 # version 3, which this previous release cannot read ("Unknown xl meta version 3").
 #
+# Not covered: staging's volume is a cloud block volume, this one is a local directory.
+#
 # Needs docker, k3d, kubectl, helm and yq v4. Creates and deletes its own cluster and
 # uses its own kubeconfig, so it cannot touch another one.
 set -euo pipefail
@@ -59,8 +61,10 @@ release() { # <env> <yq path below the HelmRelease>
 }
 
 helm_apply() { # <env> <values file>
-  helm upgrade --install minio minio --repo https://charts.min.io/ \
-    --version "$(release "$1" .spec.chart.spec.version)" \
+  local version
+  version="$(release "$1" .spec.chart.spec.version)"
+  [ -n "$version" ] || fail "$1: no chart version"
+  helm upgrade --install minio minio --repo https://charts.min.io/ --version "$version" \
     --namespace "$ns" --values "$2" --wait --timeout 5m >/dev/null
 }
 
@@ -76,9 +80,16 @@ in_pod() { # <shell script>, stdin is passed on
   kubectl -n "$ns" exec -i deploy/minio -- sh -ec "$1"
 }
 
+# Retries, because the chart has no readiness probe: "ready" only means "started".
 login() {
-  # shellcheck disable=SC2016 # expanded inside the pod
-  in_pod 'mc --config-dir /tmp/mc alias set m http://127.0.0.1:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null'
+  for _ in $(seq 30); do
+    # shellcheck disable=SC2016 # expanded inside the pod
+    if in_pod 'mc --config-dir /tmp/mc alias set m http://127.0.0.1:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null 2>&1'; then
+      return
+    fi
+    sleep 2
+  done
+  fail "$ns: MinIO did not answer"
 }
 
 mc() {
@@ -119,7 +130,9 @@ check_data() {
 check_job() { # <env>
   login
   mc admin user info m console | grep consoleAdmin >/dev/null || fail "$ns: user job did not create its user"
-  for bucket in $(release "$1" '.spec.values.buckets[].name'); do
+  local buckets
+  buckets="$(release "$1" '.spec.values.buckets[].name')"
+  for bucket in $buckets; do
     mc stat "m/$bucket" >/dev/null || fail "$ns: bucket $bucket is missing"
   done
 }
@@ -128,7 +141,8 @@ lose_cached_image() {
   local node="k3d-$cluster-server-0" reason=""
   kubectl cordon "$node" >/dev/null
   kubectl -n "$ns" delete pod -l app=minio --wait
-  for image in "${OLD_IMAGES[@]}"; do docker exec "$node" crictl rmi "$image" >/dev/null; done
+  # Both old tags are one image, so this removes both.
+  docker exec "$node" crictl rmi "${OLD_IMAGES[0]}" >/dev/null
   kubectl uncordon "$node" >/dev/null
   for _ in $(seq 60); do
     reason="$(kubectl -n "$ns" get pod -l app=minio -o jsonpath='{.items[*].status.containerStatuses[0].state.waiting.reason}')"
@@ -186,7 +200,7 @@ for file in apps/*/minio-helmrelease.yaml; do
   check_data
   check_job "$env"
   echo written-after-upgrade | mc pipe m/data/after
-  in_pod 'id; ls -ldn /export'
+  [ "$(in_pod 'id -u')" = 1000 ] || fail "$ns: not running as the volume's owner"
 
   echo "--- $env: everything is still there after a restart"
   kubectl -n "$ns" delete pod -l app=minio --wait
