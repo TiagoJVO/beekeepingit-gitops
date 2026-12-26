@@ -11,8 +11,11 @@
 #      with its volume, as it was on staging. dev upgrades from a running pod;
 #   3. `helm upgrade` to the committed values, bucket/user job included;
 #   4. check the volume is the same one and everything written in step 1 is intact;
-#   5. put the previous release back and check it can still read the volume;
+#   5. write, restart the pod, and check everything again;
 #   6. install the committed values from scratch in another namespace.
+#
+# The upgrade is one-way: MinIO releases from January 2025 on write object metadata
+# version 3, which this previous release cannot read ("Unknown xl meta version 3").
 #
 # Needs docker, k3d, kubectl, helm and yq v4. Creates and deletes its own cluster and
 # uses its own kubeconfig, so it cannot touch another one.
@@ -185,12 +188,9 @@ for file in apps/*/minio-helmrelease.yaml; do
   echo written-after-upgrade | mc pipe m/data/after
   in_pod 'id; ls -ldn /export'
 
-  echo "--- $env: the previous release can still read the volume"
-  import_old_images
-  helm_apply "$env" "$work/$env-old.yaml"
+  echo "--- $env: everything is still there after a restart"
+  kubectl -n "$ns" delete pod -l app=minio --wait
   kubectl -n "$ns" rollout status deploy/minio --timeout=120s
-  for _ in $(seq 30); do [ "$(running_image)" != "${OLD_IMAGES[0]}" ] || break; sleep 2; done
-  [ "$(running_image)" = "${OLD_IMAGES[0]}" ] || fail "$ns: not back on the previous image"
   check_data
   [ "$(mc cat m/data/after)" = written-after-upgrade ] || fail "$ns: new object unreadable"
   helm uninstall minio --namespace "$ns" --wait >/dev/null
