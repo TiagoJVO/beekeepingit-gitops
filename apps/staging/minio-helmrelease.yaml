@@ -38,6 +38,13 @@ spec:
         name: minio
         namespace: flux-system
   values:
+    # Same images as apps/dev/minio-helmrelease.yaml; the reasons are given there.
+    image:
+      repository: cgr.dev/chainguard/minio
+      tag: latest@sha256:c993248207127cc1e7d551822093bfc1c23b11b23fa27dea9b97544de95571b7
+    mcImage:
+      repository: cgr.dev/chainguard/minio
+      tag: latest@sha256:c993248207127cc1e7d551822093bfc1c23b11b23fa27dea9b97544de95571b7
     mode: standalone
     replicas: 1
     existingSecret: root-credentials
