@@ -8,6 +8,8 @@ name: GitOps CI
 #     by annotation), followed by its fixture suite, so every run proves the
 #     check is green on the real pins AND red on a `branch:` chart ref
 #     (ADR-0018 addendum, beekeepingit#611).
+#     The same job runs scripts/check-image-tags.sh and its test: staging and
+#     prod deploy every BeekeepingIT image with one release tag (beekeepingit#580).
 # No live cluster is used here — applying to a cluster is a manual one-time
 # bootstrap (README.md). Moved out of the beekeepingit code repo with the
 # manifests themselves (D-27/ADR-0018). No `paths:` filter on purpose: the repo
@@ -56,3 +58,11 @@ jobs:
           yq --version
           scripts/check-chart-pin.sh
           scripts/check-chart-pin-test.sh
+
+      - name: every deployed image carries the release tag
+        run: |
+          set -euo pipefail
+          helm version --short
+          export CHART_CACHE_DIR="$RUNNER_TEMP/charts"
+          scripts/check-image-tags.sh
+          scripts/check-image-tags-test.sh

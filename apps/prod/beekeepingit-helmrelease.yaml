@@ -42,6 +42,7 @@ spec:
       environment: prod
       namespace: beekeepingit-prod
       appOrigin: https://app.beekeepingit.example # TODO: real domain
+      adminOrigin: https://admin.beekeepingit.example # TODO: real domain
     gateway:
       # Per-IP limits on the login and registration API (beekeepingit#416, #882). Mirrors
       # environments/prod.yaml in the code repo. Not tested live: there is no prod cluster.
@@ -49,8 +50,11 @@ spec:
         enabled: true
       appHost: app.beekeepingit.example # TODO: real domain
       authHost: auth.beekeepingit.example # TODO: real domain
+      adminHost: admin.beekeepingit.example # TODO: real domain
       certManager:
-        enabled: true
+        # Off while the hosts are placeholders: no CA issues for `.example`, so an order
+        # would only fail (beekeepingit#615). Turn it on together with the real domain.
+        enabled: false
         clusterIssuer: letsencrypt-prod
     services:
       oidc:
@@ -78,9 +82,14 @@ spec:
           tag: v0.0.0
         sync:
           tag: v0.0.0
+    # The field app and the admin app: same release and same v0.0.0 placeholder as the
+    # services. The release tag-bump PR moves every tag together.
     pwa:
       image:
-        tag: latest # TODO: no client-prod build exists yet — see release-deploy.yml's own comment and FOLLOWUPS.md
+        tag: v0.0.0
+    admin:
+      image:
+        tag: v0.0.0
     # networkpolicy.gatewayNamespace intentionally NOT overridden (defaults
     # to kube-system, charts/networkpolicy/values.yaml) — prod's own cluster
     # bring-up hasn't been designed yet, so which namespace its ingress
