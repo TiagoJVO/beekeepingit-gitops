@@ -42,6 +42,10 @@ spec:
   values:
     global:
       security: { allowInsecureImages: true }
+      # Authentik does not restart when its config Secret changes. Change this value to restart it
+      # (beekeepingit#417).
+      podAnnotations:
+        beekeepingit.io/email-relay: "scaleway-1"
       # BeekeepingIT-branded flow email (beekeepingit#858) — mounts the umbrella chart's
       # `beekeepingit-authentik-email-templates` ConfigMap into BOTH Authentik deployments, so
       # the branded account_confirmation.html actually renders instead of Authentik's own.
