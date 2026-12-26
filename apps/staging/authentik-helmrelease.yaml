@@ -43,6 +43,13 @@ spec:
     global: { security: { allowInsecureImages: true } }
     authentik: { existingSecret: { secretName: beekeepingit-authentik-config } }
     server:
+      # Traefik's X-Forwarded-For is honoured only from these peers; from any other, authentik
+      # records Traefik's pod as the visitor and the per-address sign-in lockout hits everyone
+      # (beekeepingit#882). This is authentik's default list plus 100.64.0.0/10, which Kapsule
+      # allows for pods. Setting it replaces the default, so keep the whole list.
+      env:
+        - name: AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS
+          value: 127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10,fe80::/10,::1/128
       replicas: 1
       ingress: { enabled: false }
       resources: { requests: { cpu: 100m, memory: 512Mi }, limits: { cpu: 1, memory: 1Gi } }
