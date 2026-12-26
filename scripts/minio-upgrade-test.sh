@@ -102,8 +102,8 @@ mc() {
   in_pod "mc --config-dir /tmp/mc $*"
 }
 
-# Uploads stdin from a file, not with `mc pipe`: the test once died in an `mc pipe`
-# upload. The cause is not proven (#965).
+# Uploads stdin from a file, not with `mc pipe`: for an unknown size that takes a 528 MiB
+# buffer, and Go sometimes writes zeros to all of it, over the pod's 256Mi limit (#965).
 put() { # <target>
   in_pod "cat > /tmp/upload && mc --config-dir /tmp/mc cp /tmp/upload $1"
 }
