@@ -28,6 +28,7 @@ Each `clusters/<env>/flux-system.yaml` declares **two** `GitRepository` objects:
 | `apps/<env>/beekeepingit-helmrelease.yaml`                      | the umbrella-chart `HelmRelease` (values mirror the code repo's `environments/<env>.yaml`)            |
 | `apps/<env>/{authentik,minio,observability}-helmrelease.yaml`   | standalone upstream-chart `HelmRelease`s (ADR-0012/0013/0016)                                         |
 | `scripts/`                                                      | `check-chart-pin.sh` + fixtures: CI guard that the chart source is pinned (beekeepingit#611)          |
+| `scripts/check-image-tags.sh` + its test                        | CI guard that every deployed image carries the release tag (beekeepingit#580)                         |
 | `scripts/check-minio-image.sh`, `scripts/minio-upgrade-test.sh` | CI checks that the MinIO image can be pulled and keeps existing data (beekeepingit#900)               |
 
 `dev` runs on the local k3d cluster; `staging` on Scaleway Kapsule (D-26/ADR-0017); `prod` is inert
