@@ -9,7 +9,8 @@ name: notify-deploy
 # be squash, merge-commit, or rebase (all three enabled), and only squash/rebase leave the
 # tag-bump commit message on HEAD — a merge commit's message is a generic "Merge pull request
 # #N ...". Reading the actual apps/<env>/beekeepingit-helmrelease.yaml diff instead works under
-# every strategy and reflects the true state Flux reconciles from.
+# every strategy and reflects the true state Flux reconciles from. An edit that leaves the
+# image tag as it was is not a deploy and is not recorded.
 
 on:
   push:
@@ -63,6 +64,12 @@ jobs:
             if [ -z "$version" ]; then
               echo "::error::no tag: line found in $f"
               exit 1
+            fi
+            # Empty when the file did not exist before the push.
+            previous="$(git show "$before:$f" 2>/dev/null | grep -m1 -E '^[[:space:]]*tag:' | sed -E 's/^[[:space:]]*tag:[[:space:]]*//' || true)"
+            if [ "$version" = "$previous" ]; then
+              echo "$f: tag is still $version; nothing to record."
+              continue
             fi
             include="${include}{\"environment\":\"${environment}\",\"version\":\"${version}\"},"
           done
