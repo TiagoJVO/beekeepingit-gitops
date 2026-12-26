@@ -76,6 +76,11 @@ spec:
       # beekeepingit-admin provider's OIDC redirect URI on a PUBLIC cluster.
       adminOrigin: https://admin.beekeepingit-rc.melargil.pt
     gateway:
+      # Per-IP limits on the login and registration API (beekeepingit#416, #882). Mirrors
+      # environments/staging.yaml in the code repo. Needs real client addresses at Traefik
+      # (docs/architecture/auth.md 8.21) and a chart release that carries the limits.
+      authRateLimits:
+        enabled: true
       appHost: beekeepingit-rc.melargil.pt
       authHost: auth.beekeepingit-rc.melargil.pt
       # Third Ingress TLS host (#454). Absent until #556: the chart's dev
