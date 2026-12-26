@@ -1,0 +1,20 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  // Chart, image and Action updates for this repository (beekeepingit#996). Nothing merges by itself.
+  "extends": ["config:recommended"],
+  "enabledManagers": ["flux", "github-actions"],
+  "flux": { "managerFilePatterns": ["/^(apps|clusters)/.+\\.yaml$/"] },
+  "schedule": ["on the first day of the month"],
+  "assignees": ["TiagoJVO"],
+  "semanticCommits": "enabled",
+  "semanticCommitType": "chore",
+  "semanticCommitScope": "deps",
+  "dependencyDashboard": { "enabled": false },
+  "packageRules": [
+    { "matchManagers": ["github-actions"], "groupName": "actions" },
+    // Held until beekeepingit#1003.
+    { "matchPackageNames": ["authentik", "ghcr.io/goauthentik/**"], "enabled": false },
+    // Our own release tags are moved by the release's promotion pull request.
+    { "matchPackageNames": ["TiagoJVO/beekeepingit"], "enabled": false }
+  ]
+}
