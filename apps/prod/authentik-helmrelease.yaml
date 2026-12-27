@@ -38,7 +38,7 @@ spec:
   chart:
     spec:
       chart: authentik
-      version: "2026.5.6"
+      version: "2026.11.1"
       sourceRef:
         kind: HelmRepository
         name: authentik
@@ -46,8 +46,6 @@ spec:
   values:
     global:
       security: { allowInsecureImages: true }
-      # The 2026.5 chart stops at 2026.5.6; this is the last patch of the line (beekeepingit#1003).
-      image: { tag: "2026.5.10" }
       # BeekeepingIT-branded flow email (beekeepingit#858) — mounts the umbrella chart's
       # `beekeepingit-authentik-email-templates` ConfigMap into BOTH Authentik deployments, so
       # the branded account_confirmation.html actually renders instead of Authentik's own.
