@@ -69,6 +69,9 @@ spec:
       # this, and a mismatch fails login with redirect_uri mismatch (observed
       # on the first staging bring-up, D-26).
       appOrigin: https://beekeepingit-rc.melargil.pt
+      # Where Authentik answers, the origin of services.oidc.issuerUrl below. Authentik 2026.11
+      # does not start without it and keeps the first value it gets (beekeepingit#1003).
+      authOrigin: https://auth.beekeepingit-rc.melargil.pt
       # The admin SPA's own origin (#449, ADR-0016/ADR-0020) - same rule as
       # appOrigin above: it must match gateway.adminHost. Omitting it is what
       # caused #556: the chart default (admin.beekeepingit.local:8443) then

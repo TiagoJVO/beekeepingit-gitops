@@ -42,6 +42,8 @@ spec:
       environment: prod
       namespace: beekeepingit-prod
       appOrigin: https://app.beekeepingit.example # TODO: real domain
+      # Where Authentik answers (beekeepingit#1003).
+      authOrigin: https://auth.beekeepingit.example # TODO: real domain
       adminOrigin: https://admin.beekeepingit.example # TODO: real domain
     gateway:
       # Per-IP limits on the login and registration API (beekeepingit#416, #882). Mirrors
