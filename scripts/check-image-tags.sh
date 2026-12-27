@@ -8,6 +8,14 @@
 # and its chart pin is still an `-rc`. prod takes no `-rc` image. A cluster that tracks
 # main (dev) is skipped.
 #
+# Authentik is its own release here, so its version must be the one that pin was tested with:
+# the `appVersion` of the chart's charts/authentik (beekeepingit#1003). An image tag counts over
+# the chart version, which must still be of the same feature line. prod is not compared while it
+# has no release yet.
+#
+# Authentik's database is either the Postgres bundled with its chart (`postgresql.enabled`) or
+# the Cluster `authentik-db` that our chart renders (beekeepingit#92): exactly one of the two.
+#
 # Needs yq v4, helm and git. `--root <dir>` checks another copy of this repo.
 # CHART_CACHE_DIR keeps the cloned charts between runs.
 set -euo pipefail
@@ -24,8 +32,8 @@ charts="${CHART_CACHE_DIR:-$work/charts}"
 
 failed=0
 checked=0
-fail() { # <env> <reason>
-  echo "::error file=apps/$1/beekeepingit-helmrelease.yaml::$1: $2"
+fail() { # <env> <reason> [<HelmRelease>]
+  echo "::error file=apps/$1/${3:-beekeepingit}-helmrelease.yaml::$1: $2"
   [ -z "${images:-}" ] || echo "$images"
   failed=1
 }
@@ -63,6 +71,7 @@ for cluster in "$root"/clusters/*/flux-system.yaml; do
     fail "$env" "the images carry more than one tag"
   elif [ "$tags" = v0.0.0 ] && [ "$env" = prod ] && [[ "$pin" == *-rc* ]]; then
     echo "$env: no release yet, every image is v0.0.0"
+    continue
   elif [ "$tags" = v0.0.0 ]; then
     fail "$env" "v0.0.0 is only for prod before its first release"
   elif [ "$env" = prod ] && [[ "$tags" == *-rc* ]]; then
@@ -71,6 +80,31 @@ for cluster in "$root"/clusters/*/flux-system.yaml; do
     fail "$env" "the images are $tags but the chart pin is $pin"
   else
     echo "$env: every image is $tags, like the chart pin"
+  fi
+
+  images=""
+  tested="$(yq '.appVersion' "$charts/$pin/infra/helm/beekeepingit/charts/authentik/Chart.yaml")"
+  authentik="$root/apps/$env/authentik-helmrelease.yaml"
+  version="$(yq 'select(.kind == "HelmRelease") | .spec.chart.spec.version' "$authentik")"
+  image="$(yq 'select(.kind == "HelmRelease") | .spec.values.global.image.tag // ""' "$authentik")"
+  if [ "${image:-$version}" != "$tested" ] || [ "${version%.*}" != "${tested%.*}" ]; then
+    fail "$env" "authentik is chart $version, image ${image:-$version}, but the release tests authentik $tested" authentik
+  else
+    echo "$env: authentik is $tested, like the release"
+  fi
+
+  own="$(yq -N 'select(.kind == "Cluster" and .metadata.name == "authentik-db") | .metadata.name' \
+    "$work/render.yaml")"
+  bundled="$(yq 'select(.kind == "HelmRelease") | .spec.values.postgresql.enabled // false' \
+    "$root/apps/$env/authentik-helmrelease.yaml")"
+  if [ -z "$own" ] && [ "$bundled" != true ]; then
+    fail "$env" "authentik has no database: postgresql.enabled is off and chart $pin renders no authentik-db with these values" authentik
+  elif [ -n "$own" ] && [ "$bundled" = true ]; then
+    fail "$env" "authentik has two databases: turn postgresql.enabled off where chart $pin renders authentik-db" authentik
+  elif [ -n "$own" ]; then
+    echo "$env: authentik's database is authentik-db"
+  else
+    echo "$env: authentik's database is the bundled one"
   fi
 done
 

@@ -34,7 +34,7 @@ spec:
   chart:
     spec:
       chart: authentik
-      version: "2026.5.6"
+      version: "2026.11.1"
       sourceRef:
         kind: HelmRepository
         name: authentik
@@ -42,8 +42,6 @@ spec:
   values:
     global:
       security: { allowInsecureImages: true }
-      # The 2026.5 chart stops at 2026.5.6; this is the last patch of the line (beekeepingit#1003).
-      image: { tag: "2026.5.10" }
       # Authentik does not restart when its config Secret changes. Change this value to restart it
       # (beekeepingit#417).
       podAnnotations:
@@ -87,12 +85,8 @@ spec:
     worker:
       replicas: 1
       resources: { requests: { cpu: 100m, memory: 512Mi }, limits: { cpu: 500m, memory: 1Gi } }
+    # Its database is the CNPG cluster `authentik-db` of the umbrella chart, set by
+    # global.authentikCnpgCluster in this environment's beekeepingit release (beekeepingit#92).
     postgresql:
-      enabled: true
-      auth:
-        username: authentik
-        database: authentik
-        existingSecret: beekeepingit-authentik-postgresql
-      primary:
-        persistence: { enabled: true, size: 1Gi }
+      enabled: false
     blueprints: { configMaps: [beekeepingit-authentik-blueprint] }

@@ -55,6 +55,9 @@ spec:
     global:
       environment: dev
       namespace: beekeepingit-dev
+      # Authentik's database on its own CNPG cluster (beekeepingit#92). Goes with
+      # `postgresql.enabled: false` in authentik-helmrelease.yaml, on a new database only.
+      authentikCnpgCluster: true
       seedDevData: true
     gateway:
       # Per-IP limits on the login and registration API (beekeepingit#416, #882). Mirrors

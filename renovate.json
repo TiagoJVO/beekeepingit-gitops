@@ -12,8 +12,6 @@
   "dependencyDashboard": { "enabled": false },
   "packageRules": [
     { "matchManagers": ["github-actions"], "groupName": "actions" },
-    // Held until beekeepingit#1003.
-    { "matchPackageNames": ["authentik", "ghcr.io/goauthentik/**"], "enabled": false },
     // Our own release tags are moved by the release's promotion pull request.
     { "matchPackageNames": ["TiagoJVO/beekeepingit"], "enabled": false }
   ]

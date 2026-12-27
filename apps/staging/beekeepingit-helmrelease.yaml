@@ -25,6 +25,10 @@ spec:
   releaseName: beekeepingit
   install:
     createNamespace: true
+    # A failed install is retried in place, never uninstalled: uninstalling would delete the
+    # database, also in the middle of a restore (beekeepingit#92).
+    strategy:
+      name: RetryOnFailure
     # disableWait (= Helm's `--wait=false`): Helm's default wait-for-ready
     # gates *all* main resources (every Deployment) before it's considered
     # successful — but post-install hooks (charts/postgres/templates/
@@ -46,8 +50,6 @@ spec:
     # never exercised — see FOLLOWUPS.md.
     disableWait: true
     timeout: 10m
-    remediation:
-      retries: 3
   upgrade:
     disableWait: true
     timeout: 10m
@@ -60,9 +62,18 @@ spec:
         name: beekeepingit
         namespace: flux-system
   values:
+    # The database volume (beekeepingit#92): while archiving fails Postgres keeps its WAL, which
+    # fills 1Gi in hours. A volume cannot be made smaller again.
+    postgres:
+      storageSize: 10Gi
+      authentikDatabase:
+        storageSize: 10Gi
     global:
       environment: staging
       namespace: beekeepingit-staging
+      # Authentik's database on its own CNPG cluster (beekeepingit#92). Goes with
+      # `postgresql.enabled: false` in authentik-helmrelease.yaml, on a new database only.
+      authentikCnpgCluster: true
       # Must match gateway.appHost below (scheme + host, standard 443 via the
       # real LoadBalancer/Ingress — no dev-only :8443 port here) — the
       # Authentik blueprint's OAuth2 redirect_uris/CORS-allowed-origins read
