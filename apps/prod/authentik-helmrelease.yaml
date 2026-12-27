@@ -23,6 +23,11 @@ spec:
   install:
     createNamespace: true
     timeout: 15m
+    # The first start of Authentik on a new database can take longer than Kubernetes waits for a
+    # Deployment (10 minutes). The install then counts as failed although it goes on: retry it in
+    # place, or the release stays failed (beekeepingit#1003).
+    strategy:
+      name: RetryOnFailure
   upgrade:
     timeout: 15m
   dependsOn:
