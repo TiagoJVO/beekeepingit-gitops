@@ -17,6 +17,10 @@ spec:
   releaseName: beekeepingit
   install:
     createNamespace: true
+    # A failed install is retried in place, never uninstalled: uninstalling would delete the
+    # database, also in the middle of a restore (beekeepingit#92).
+    strategy:
+      name: RetryOnFailure
     # See apps/staging/beekeepingit-helmrelease.yaml's matching comment: a
     # from-scratch install deadlocks without this — the schema-grants
     # post-install hook every DB-backed service/PowerSync depends on only
@@ -24,8 +28,6 @@ spec:
     # pass that wait without the hook.
     disableWait: true
     timeout: 10m
-    remediation:
-      retries: 3
   upgrade:
     disableWait: true
     timeout: 10m
@@ -38,9 +40,18 @@ spec:
         name: beekeepingit
         namespace: flux-system
   values:
+    # The database volume (beekeepingit#92): while archiving fails Postgres keeps its WAL, which
+    # fills 1Gi in hours. A volume cannot be made smaller again.
+    postgres:
+      storageSize: 10Gi
+      authentikDatabase:
+        storageSize: 10Gi
     global:
       environment: prod
       namespace: beekeepingit-prod
+      # Authentik's database on its own CNPG cluster (beekeepingit#92). Goes with
+      # `postgresql.enabled: false` in authentik-helmrelease.yaml, on a new database only.
+      authentikCnpgCluster: true
       appOrigin: https://app.beekeepingit.example # TODO: real domain
       # Where Authentik answers (beekeepingit#1003).
       authOrigin: https://auth.beekeepingit.example # TODO: real domain
