@@ -1,0 +1,48 @@
+name: Deploy token
+
+# Says in time that DEPLOY_NOTIFY_TOKEN ends (beekeepingit#1044). The daily maintenance check of
+# the code repository reports a run that failed. A run fails at 37 days, so that a weekly one warns
+# at least 30 days ahead. Never `pull_request`: the job holds the token.
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  expiry:
+    name: deploy token expiry
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The code that reads the expiry date of the release token; the repository is public.
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          repository: TiagoJVO/beekeepingit
+          ref: main
+          persist-credentials: false
+
+      - name: Fail when the token is missing, refused or ends soon
+        env:
+          TOKEN: ${{ secrets.DEPLOY_NOTIFY_TOKEN }}
+        run: |
+          set -euo pipefail
+          # A date, or `missing`, `none`, `rejected`, `unknown` (GitHub did not answer). Never the token.
+          for try in 1 2 3 4; do
+            GITHUB_OUTPUT="${RUNNER_TEMP}/token" python3 scripts/maintenance.py token
+            state="$(sed -n 's/^state=//p' "${RUNNER_TEMP}/token" | tail -n 1)"
+            if [ "${state}" != unknown ] || [ "${try}" = 4 ]; then break; fi
+            sleep 60
+          done
+          if ! [[ "${state}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+            echo "::error::DEPLOY_NOTIFY_TOKEN has no expiry date to read: ${state}"
+            exit 1
+          fi
+          days=$(( ($(date -u -d "${state}" +%s) - $(date -u -d "$(date -u +%F)" +%s)) / 86400 ))
+          if [ "${days}" -le 37 ]; then
+            echo "::error::DEPLOY_NOTIFY_TOKEN expires on ${state}. Replace it."
+            exit 1
+          fi

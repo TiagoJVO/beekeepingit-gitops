@@ -30,6 +30,7 @@ Each `clusters/<env>/flux-system.yaml` declares **two** `GitRepository` objects:
 | `scripts/`                                                      | `check-chart-pin.sh` + fixtures: CI guard that the chart source is pinned (beekeepingit#611)          |
 | `scripts/check-image-tags.sh` + its test                        | CI guard that every deployed image carries the release tag (beekeepingit#580)                         |
 | `scripts/check-minio-image.sh`, `scripts/minio-upgrade-test.sh` | CI checks that the MinIO image can be pulled and keeps existing data (beekeepingit#900)               |
+| `.github/workflows/deploy-token.yml`                            | Weekly: `DEPLOY_NOTIFY_TOKEN` is set, accepted and more than 37 days from its end (beekeepingit#1044) |
 
 `dev` runs on the local k3d cluster; `staging` on Scaleway Kapsule (D-26/ADR-0017); `prod` is inert
 scaffolding (deferred per D-26).
@@ -80,7 +81,8 @@ fires on that merge and records the real deploy on `beekeepingit`'s
 `staging`/`production` environment — distinct from the `staging-gate`/`production-gate` entries
 that mark a release as merely _approved to publish_. Needs a `DEPLOY_NOTIFY_TOKEN` repo secret: a
 fine-grained PAT scoped to `TiagoJVO/beekeepingit` only, with **Deployments: Read and write**
-permission (nothing else — it cannot push code or open PRs there).
+permission (nothing else — it cannot push code or open PRs there). `deploy-token.yml` says when it
+is about to end; run it by hand after replacing the token.
 
 ## Operating it
 
