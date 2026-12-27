@@ -48,11 +48,19 @@ spec:
       # `subPath:` must not be used, and why the chart tag carrying the ConfigMap has to reach
       # the cluster before this mount does.
       volumes:
+      # The tab icon of the sign-in pages (beekeepingit#859); see apps/dev/authentik-helmrelease.yaml.
+        - name: beekeepingit-authentik-media
+          configMap:
+            name: beekeepingit-authentik-media
+            optional: true
         - name: beekeepingit-email-templates
           configMap:
             name: beekeepingit-authentik-email-templates
             optional: true
       volumeMounts:
+        - name: beekeepingit-authentik-media
+          mountPath: /media/public/beekeepingit
+          readOnly: true
         - name: beekeepingit-email-templates
           mountPath: /templates/email
           readOnly: true

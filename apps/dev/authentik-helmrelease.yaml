@@ -121,11 +121,22 @@ spec:
       # in the Mailpit sink — BeekeepingIT wordmark, honey #F0A81F primary button — and not with
       # a pod that came up.
       volumes:
+      # The tab icon of the sign-in pages (beekeepingit#859): the umbrella chart's
+      # `beekeepingit-authentik-media` ConfigMap, in Authentik's media folder (`/media`, tenant
+      # schema `public`), where the brand's `beekeepingit/favicon.png` is looked up. Optional for
+      # the same reason as the templates: without it the tab has no icon and sign-in works.
+        - name: beekeepingit-authentik-media
+          configMap:
+            name: beekeepingit-authentik-media
+            optional: true
         - name: beekeepingit-email-templates
           configMap:
             name: beekeepingit-authentik-email-templates
             optional: true
       volumeMounts:
+        - name: beekeepingit-authentik-media
+          mountPath: /media/public/beekeepingit
+          readOnly: true
         - name: beekeepingit-email-templates
           mountPath: /templates/email
           readOnly: true
