@@ -31,6 +31,9 @@ spec:
       name: RetryOnFailure
   upgrade:
     timeout: 15m
+    # The retry of a failed install is an upgrade, so it needs the same.
+    strategy:
+      name: RetryOnFailure
   # The umbrella release (apps/staging/beekeepingit-helmrelease.yaml) must land
   # first — it creates the config/Postgres Secrets + blueprint ConfigMap this
   # release's `values` reference by name below.

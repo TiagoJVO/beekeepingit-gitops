@@ -30,6 +30,9 @@ spec:
       name: RetryOnFailure
   upgrade:
     timeout: 15m
+    # The retry of a failed install is an upgrade, so it needs the same.
+    strategy:
+      name: RetryOnFailure
   dependsOn:
     - name: beekeepingit
   chart:
