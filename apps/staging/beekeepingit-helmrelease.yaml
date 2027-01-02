@@ -74,6 +74,12 @@ spec:
       # Authentik's database on its own CNPG cluster (beekeepingit#92). Goes with
       # `postgresql.enabled: false` in authentik-helmrelease.yaml, on a new database only.
       authentikCnpgCluster: true
+      # Database backups to object storage (beekeepingit#92, D-40). The keys were made with
+      # scw-backup-setup.sh and checked with `scw-backup-switch.sh staging check 1`. Switching this
+      # restarts both databases once. `folder` changes only with a restore.
+      backups:
+        enabled: true
+        folder: "1"
       # Must match gateway.appHost below (scheme + host, standard 443 via the
       # real LoadBalancer/Ingress — no dev-only :8443 port here) — the
       # Authentik blueprint's OAuth2 redirect_uris/CORS-allowed-origins read
